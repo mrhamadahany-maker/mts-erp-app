@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>MTS International ERP — بوابة الموبايل والتطبيقات</title>
+  <meta name="theme-color" content="#0F1116" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="./app-config.js"></script>
+  <style>
+    :root {
+      --bg:#090B0F; --card:#12161E; --gold:#DFC484; --gold-deep:#B88C45;
+      --border:rgba(223,196,132,0.26); --text:#F5F7FA; --muted:#9AA4B2; --ok:#10B981; --err:#EF4444;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; padding:20px 16px;
+      font-family:'Segoe UI',Tahoma,Arial,sans-serif;
+      background:radial-gradient(circle at 50% 0%, #1F1B12 0%, var(--bg) 55%);
+      color:var(--text); display:flex; align-items:center; justify-content:center;
+    }
+    .shell {
+      width:100%; max-width:460px; background:var(--card);
+      border:1px solid var(--border); border-radius:26px;
+      padding:28px 22px 22px; box-shadow:0 28px 70px rgba(0,0,0,0.65); text-align:center;
+    }
+    .logo {
+      width:84px; height:84px; border-radius:22px; border:2px solid var(--gold);
+      object-fit:contain; background:#141414; margin:0 auto 14px; display:block;
+      box-shadow:0 0 28px rgba(223,196,132,0.2);
+    }
+    .badge {
+      display:inline-flex; align-items:center; gap:6px; padding:4px 12px;
+      border-radius:999px; font-size:11px; font-weight:800;
+      background:rgba(223,196,132,0.12); color:var(--gold); border:1px solid var(--border); margin-bottom:10px;
+    }
+    h1 { margin:0 0 6px; font-size:21px; font-weight:900; color:#FAFBFD; letter-spacing:-0.2px; }
+    .sub { margin:0 0 18px; font-size:13px; color:var(--muted); line-height:1.65; }
+    .status-box {
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      background:rgba(0,0,0,0.32); border:1px solid rgba(255,255,255,0.07);
+      border-radius:14px; padding:11px 14px; margin-bottom:16px; font-size:12.5px;
+    }
+    .dot { width:9px; height:9px; border-radius:50%; background:var(--gold); display:inline-block; margin-left:7px; }
+    .dot.ok { background:var(--ok); box-shadow:0 0 10px var(--ok); }
+    .dot.err { background:var(--err); }
+    .btn {
+      display:flex; align-items:center; justify-content:center; gap:9px;
+      width:100%; border:none; border-radius:14px; padding:13px 16px;
+      font-size:14px; font-weight:800; text-decoration:none; cursor:pointer; margin-top:10px;
+      transition:transform .12s ease, opacity .15s ease;
+    }
+    .btn:active { transform:scale(0.98); }
+    .btn-primary { background:linear-gradient(135deg,#E7CE92,#B88C45); color:#111318; }
+    .btn-apk { background:#1A202C; color:var(--gold); border:1px solid var(--border); }
+    .btn-lan { background:rgba(255,255,255,0.05); color:var(--text); border:1px solid rgba(255,255,255,0.12); font-size:13px; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:10px; }
+    .foot { margin-top:18px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); font-size:11px; color:var(--muted); line-height:1.6; }
+    .mono { direction:ltr; unicode-bidi:embed; font-family:ui-monospace,Consolas,monospace; }
+    #live-url-hint { font-size:11px; color:var(--gold); margin-top:8px; word-break:break-all; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <img class="logo" src="./icon-192.png" alt="MTS International ERP" />
+    <div class="badge">● البوابة الرسمية للموظفين</div>
+    <h1>MTS International ERP</h1>
+    <p class="sub">دخول تلقائي وآمن إلى السيرفر من داخل المكتب أو خارجه — بدون الحاجة لتحديث الرابط يدوياً عند إعادة التشغيل.</p>
+
+    <div class="status-box">
+      <div style="display:flex;align-items:center;"><span id="st-dot" class="dot"></span><span id="st-text">جاري فحص الرابط الحي...</span></div>
+      <span id="st-src" class="mono" style="font-size:10.5px;color:var(--muted);">Beacon</span>
+    </div>
+
+    <a id="btn-open-live" class="btn btn-primary" href="./app-boot.html">🚀 دخول مباشر للسيرفر (تلقائي)</a>
+    <a class="btn btn-apk" href="https://github.com/mrhamadahany-maker/mts-erp-app/releases/download/latest-apk/MTS_ERP.apk">📲 تحميل تطبيق أندرويد (MTS_ERP.apk)</a>
+
+    <div class="grid-2">
+      <button id="btn-install-pwa" type="button" class="btn btn-lan" style="margin-top:0;">📱 تثبيت PWA</button>
+      <a id="btn-lan" class="btn btn-lan" style="margin-top:0;" href="http://172.16.16.174:3000">🏢 شبكة المكتب</a>
+    </div>
+
+    <div id="live-url-hint" class="mono"></div>
+
+    <div class="foot">
+      Dual Auto-Beacon: Cloudflare Worker + GitHub Gist Failover<br />
+      <span class="mono">14 Languages • RTL ↔ LTR • Encrypted HTTPS</span>
+    </div>
+  </main>
+
+  <script>
+    const CFG = window.__ERP_APP_CONFIG__ || {};
+    let deferredPrompt = null;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+    document.getElementById('btn-install-pwa').addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice.catch(() => {});
+        deferredPrompt = null;
+      } else {
+        location.href = './app-boot.html';
+      }
+    });
+
+    async function fetchJson(url, ms) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const r = await fetch(url + sep + '_t=' + Date.now(), { signal: ctrl.signal, cache: 'no-store' });
+        if (!r.ok) return null;
+        return await r.json();
+      } catch { return null; } finally { clearTimeout(t); }
+    }
+
+    async function resolveBeacon(url) {
+      const data = await fetchJson(url, 4500);
+      if (!data) return null;
+      let obj = data;
+      if (data.files && typeof data.files === 'object') {
+        const first = Object.values(data.files).find((f) => f && f.content);
+        if (first) { try { obj = JSON.parse(first.content); } catch {} }
+      }
+      return obj && obj.onlineUrl ? obj : null;
+    }
+
+    (async () => {
+      const dot = document.getElementById('st-dot');
+      const txt = document.getElementById('st-text');
+      const src = document.getElementById('st-src');
+      const openBtn = document.getElementById('btn-open-live');
+      const lanBtn = document.getElementById('btn-lan');
+      const hint = document.getElementById('live-url-hint');
+
+      const sources = [
+        { name: 'Cloudflare', url: CFG.beaconReadUrl },
+        { name: 'Gist Backup', url: CFG.beaconBackupUrl },
+      ].filter((s) => s.url);
+
+      for (const s of sources) {
+        const obj = await resolveBeacon(s.url);
+        if (obj && obj.onlineUrl) {
+          if (obj.lanUrl) lanBtn.href = obj.lanUrl;
+          const h = await fetchJson(obj.onlineUrl.replace(/\/+$/, '') + '/api/health', 3500);
+          if (h && h.ok) {
+            dot.className = 'dot ok';
+            txt.textContent = 'السيرفر متصل الآن وجاهز للدخول';
+            src.textContent = s.name;
+            openBtn.href = obj.onlineUrl.replace(/\/+$/, '') + '/';
+            hint.textContent = obj.onlineUrl;
+            return;
+          }
+        }
+      }
+      dot.className = 'dot err';
+      txt.textContent = 'اضغط «دخول مباشر» للمحاولة التلقائية';
+      src.textContent = 'Offline/Retry';
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>جاري الاتصال بالسيرفر — ERP App</title>
+  <meta name="theme-color" content="#141414" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/mts-icon-192.png" />
+  <script src="./app-config.js"></script>
+  <style>
+    :root { --bg:#0d0e11; --card:#17191f; --border:rgba(216,174,102,0.28); --gold:#d8ae66; --text:#f3f4f6; --muted:#9ca3af; --ok:#10b981; --err:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:'Segoe UI',Tahoma,Arial,sans-serif; background:radial-gradient(circle at top,#1d1a14 0%,var(--bg) 58%); color:var(--text); display:flex; align-items:center; justify-content:center; padding:18px; }
+    .card { width:100%; max-width:440px; background:var(--card); border:1px solid var(--border); border-radius:20px; padding:24px 20px; box-shadow:0 24px 60px rgba(0,0,0,0.55); text-align:center; }
+    .logo { width:68px; height:68px; border-radius:18px; border:1.5px solid var(--gold); object-fit:contain; background:#141414; margin:0 auto 12px; display:block; }
+    h1 { margin:0 0 6px; font-size:18px; color:var(--gold); font-weight:800; }
+    p.sub { margin:0 0 18px; font-size:12.5px; color:var(--muted); line-height:1.6; }
+    .spinner { width:34px; height:34px; border:3px solid rgba(216,174,102,0.22); border-top-color:var(--gold); border-radius:50%; animation:spin .9s linear infinite; margin:0 auto 14px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .layers { text-align:right; background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.06); border-radius:14px; padding:10px 12px; margin-bottom:14px; font-size:12px; }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .row:last-child { border-bottom:none; }
+    .tag { font-size:11px; font-weight:700; color:var(--muted); }
+    .tag.ok { color:var(--ok); }
+    .tag.err { color:var(--err); }
+    .tag.run { color:var(--gold); }
+    .btn { width:100%; border:none; border-radius:12px; padding:11px 14px; font-size:13px; font-weight:800; cursor:pointer; margin-top:8px; }
+    .btn-primary { background:linear-gradient(135deg,#e2be79,#b88c45); color:#111; }
+    .btn-ghost { background:rgba(255,255,255,0.06); color:var(--text); border:1px solid rgba(255,255,255,0.12); }
+    details { text-align:right; margin-top:14px; font-size:12px; }
+    summary { cursor:pointer; color:var(--gold); font-weight:700; }
+    label { display:block; font-size:11px; color:var(--muted); margin:10px 0 4px; }
+    input { width:100%; padding:9px 10px; border-radius:10px; border:1px solid rgba(255,255,255,0.16); background:#0f1116; color:var(--text); font-size:12px; direction:ltr; text-align:left; }
+    .hint { font-size:11px; color:var(--muted); margin-top:10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img id="boot-logo" class="logo" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Logo" />
+    <h1 id="boot-title">جاري البحث عن السيرفر تلقائياً...</h1>
+    <p class="sub" id="boot-status">يتحقق التطبيق الآن من شبكة المكتب ثم الرابط الأونلاين ثم السحابة التلقائية لتحديث الرابط بدون أي تدخل منك.</p>
+    <div id="boot-spinner" class="spinner"></div>
+
+    <div class="layers">
+      <div class="row"><span>1️⃣ الشبكة الداخلية (المكتب / Wi-Fi)</span><span id="st-lan" class="tag">في الانتظار</span></div>
+      <div class="row"><span>2️⃣ الرابط الأونلاين المحفوظ</span><span id="st-online" class="tag">في الانتظار</span></div>
+      <div class="row"><span>3️⃣ تحديث الرابط التلقائي (Cloud Beacon)</span><span id="st-beacon" class="tag">في الانتظار</span></div>
+    </div>
+
+    <button type="button" class="btn btn-primary" onclick="runDiscovery(true)">🔄 إعادة البحث والاتصال الآن</button>
+    <button id="btn-go-live" type="button" class="btn btn-ghost" style="display:none" onclick="goLiveNow()">🚀 فتح النظام الآن</button>
+
+    <details id="cfg-details">
+      <summary>⚙️ إعدادات روابط السيرفر (للمرة الأولى فقط)</summary>
+      <label>رابط الشبكة الداخلية (LAN IP)</label>
+      <input id="inp-lan" placeholder="http://172.16.16.174:3000" />
+      <label>الرابط الأونلاين الاحتياطي (HTTPS)</label>
+      <input id="inp-online" placeholder="https://example.trycloudflare.com" />
+      <label>رابط Auto-Beacon التلقائي (JSON أو GitHub Gist)</label>
+      <input id="inp-beacon" placeholder="https://api.github.com/gists/YOUR_GIST_ID" />
+      <button type="button" class="btn btn-ghost" onclick="saveManualCfg()">💾 حفظ وإعادة الاتصال</button>
+    </details>
+    <div id="retry-hint" class="hint"></div>
+  </div>
+
+  <script>
+    const STORE_KEY = 'erp_app_endpoints_v1';
+    const isPreview = new URLSearchParams(location.search).get('preview') === '1';
+    const isFileProto = location.protocol === 'file:';
+    const isHttpsProto = location.protocol === 'https:';
+    let detectedUrl = '';
+    let retryTimer = null;
+
+    (function initLogo() {
+      const img = document.getElementById('boot-logo');
+      if (!img) return;
+      img.onerror = function () {
+        if (img.dataset.fallback) return;
+        img.dataset.fallback = '1';
+        img.src = isFileProto ? '/mts-icon-192.png' : './icon.png';
+      };
+      img.src = isFileProto ? './icon.png' : '/mts-icon-192.png';
+    })();
+
+    function normUrl(u) {
+      const s = String(u || '').trim().replace(/\/+$/, '');
+      return /^https?:\/\/[^/\s]+/i.test(s) ? s : '';
+    }
+
+    function parseTs(v) {
+      const t = Date.parse(String(v || ''));
+      return Number.isFinite(t) ? t : 0;
+    }
+
+    function uniqUrls(list) {
+      const out = [];
+      for (const u of list) {
+        const n = normUrl(u);
+        if (n && !out.includes(n)) out.push(n);
+      }
+      return out;
+    }
+
+    function getBundledCfg() {
+      return (typeof window !== 'undefined' && window.__ERP_APP_CONFIG__ && typeof window.__ERP_APP_CONFIG__ === 'object')
+        ? window.__ERP_APP_CONFIG__
+        : {};
+    }
+
+    function readCfg() {
+      try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch { return {}; }
+    }
+
+    function saveCfg(patch) {
+      const next = { ...readCfg(), ...patch, updatedAt: new Date().toISOString() };
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    }
+
+    function getEffectiveCfg() {
+      const bundled = getBundledCfg();
+      const saved = readCfg();
+      const bundledNewer = parseTs(bundled.updatedAt) >= parseTs(saved.updatedAt);
+      const pick = (k) => bundledNewer ? (bundled[k] || saved[k] || '') : (saved[k] || bundled[k] || '');
+      const alt = (k) => bundledNewer ? (saved[k] || '') : (bundled[k] || '');
+      return {
+        systemName: pick('systemName'),
+        brandMark: pick('brandMark'),
+        localUrl: normUrl(bundled.localUrl || saved.localUrl || 'http://localhost:3000'),
+        lanUrl: normUrl(pick('lanUrl')),
+        altLanUrl: normUrl(alt('lanUrl')),
+        onlineUrl: normUrl(pick('onlineUrl')),
+        altOnlineUrl: normUrl(alt('onlineUrl')),
+        beaconReadUrl: normUrl(saved.beaconReadUrl || bundled.beaconReadUrl || ''),
+        beaconBackupUrl: normUrl(saved.beaconBackupUrl || bundled.beaconBackupUrl || ''),
+      };
+    }
+
+    function setTag(id, text, cls) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'tag' + (cls ? ' ' + cls : '');
+    }
+
+    async function fetchJsonTimeout(url, ms) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const r = await fetch(url + sep + '_t=' + Date.now(), { signal: ctrl.signal, cache: 'no-store' });
+        if (!r.ok) return null;
+        return await r.json();
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    async function probeServer(baseUrl, ms) {
+      const b = normUrl(baseUrl);
+      if (!b) return null;
+      const health = await fetchJsonTimeout(b + '/api/health', ms);
+      if (!health || health.ok !== true) return null;
+      // Refresh cached endpoints silently if supported
+      const ep = await fetchJsonTimeout(b + '/api/public-endpoint', Math.min(ms, 2200));
+      if (ep && ep.ok) {
+        const patch = { lastWorkingUrl: b };
+        if (ep.lanUrls && ep.lanUrls[0]) patch.lanUrl = ep.lanUrls[0];
+        if (ep.onlineUrl) patch.onlineUrl = ep.onlineUrl;
+        if (ep.beaconReadUrl) patch.beaconReadUrl = ep.beaconReadUrl;
+        if (ep.systemName) patch.systemName = ep.systemName;
+        if (ep.brandMark) patch.brandMark = ep.brandMark;
+        saveCfg(patch);
+      } else {
+        saveCfg({ lastWorkingUrl: b });
+      }
+      return b;
+    }
+
+    async function probeFirst(urls, ms) {
+      for (const u of urls) {
+        const ok = await probeServer(u, ms);
+        if (ok) return ok;
+      }
+      return null;
+    }
+
+    async function resolveFromBeacon(beaconUrl) {
+      const raw = normUrl(beaconUrl);
+      if (!raw) return null;
+      const data = await fetchJsonTimeout(raw, 4500);
+      if (!data) return null;
+      // Support direct JSON or GitHub Gist API response
+      let obj = data;
+      if (data.files && typeof data.files === 'object') {
+        const firstFile = Object.values(data.files).find((f) => f && f.content);
+        if (firstFile) {
+          try { obj = JSON.parse(firstFile.content); } catch {}
+        }
+      }
+      const candidates = uniqUrls([obj.onlineUrl, obj.url, obj.lanUrl]);
+      return await probeFirst(candidates, 3500);
+    }
+
+    function fillInputs(cfg) {
+      document.getElementById('inp-lan').value = cfg.lanUrl || '';
+      document.getElementById('inp-online').value = cfg.onlineUrl || '';
+      document.getElementById('inp-beacon').value = cfg.beaconReadUrl || '';
+      if (cfg.systemName) document.getElementById('boot-title').textContent = cfg.systemName;
+    }
+
+    function goLiveNow() {
+      if (detectedUrl) location.replace(detectedUrl + '/');
+    }
+
+    function saveManualCfg() {
+      saveCfg({
+        lanUrl: normUrl(document.getElementById('inp-lan').value),
+        onlineUrl: normUrl(document.getElementById('inp-online').value),
+        beaconReadUrl: normUrl(document.getElementById('inp-beacon').value),
+      });
+      fillInputs(getEffectiveCfg());
+      runDiscovery(true);
+    }
+
+    async function runDiscovery(manual = false) {
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      const cfg = getEffectiveCfg();
+      fillInputs(cfg);
+      document.getElementById('boot-spinner').style.display = '';
+      document.getElementById('btn-go-live').style.display = 'none';
+      document.getElementById('retry-hint').textContent = '';
+
+      const lanCandidates = uniqUrls([
+        location.protocol === 'http:' ? location.origin : '',
+        cfg.lanUrl,
+        cfg.altLanUrl,
+        cfg.localUrl,
+      ]);
+      const onlineCandidates = uniqUrls([
+        isHttpsProto && location.hostname !== 'localhost' ? location.origin : '',
+        cfg.onlineUrl,
+        cfg.altOnlineUrl,
+      ]);
+
+      // Layer 1: Local / Office LAN (short timeout on HTTPS so mixed-content falls through immediately)
+      setTag('st-lan', 'جاري الفحص...', 'run');
+      let found = lanCandidates.length ? await probeFirst(lanCandidates, isHttpsProto ? 1200 : 1800) : null;
+      if (found) {
+        setTag('st-lan', 'متصل ✓', 'ok');
+        setTag('st-online', 'تم التخطي', '');
+        setTag('st-beacon', 'تم التخطي', '');
+      } else {
+        setTag('st-lan', lanCandidates.length ? 'غير متاح' : 'غير مضبوط', lanCandidates.length ? 'err' : '');
+        // Layer 2: Live HTTPS origin + Synced / Cached Online URL
+        setTag('st-online', 'جاري الفحص...', 'run');
+        found = onlineCandidates.length ? await probeFirst(onlineCandidates, 3200) : null;
+        if (found) {
+          setTag('st-online', 'متصل ✓', 'ok');
+          setTag('st-beacon', 'تم التخطي', '');
+        } else {
+          setTag('st-online', onlineCandidates.length ? 'غير متاح' : 'غير مضبوط', onlineCandidates.length ? 'err' : '');
+          // Layer 3: Cloud Auto-Beacon JSON (Primary Cloudflare Worker -> Backup GitHub Gist failover)
+          const beacons = uniqUrls([cfg.beaconReadUrl, cfg.beaconBackupUrl]);
+          setTag('st-beacon', beacons.length ? 'جاري البحث...' : 'غير مفعّل', beacons.length ? 'run' : '');
+          for (const bUrl of beacons) {
+            found = await resolveFromBeacon(bUrl);
+            if (found) break;
+          }
+          setTag('st-beacon', found ? 'تم التحديث والاتصال ✓' : 'لا يوجد رابط حي', found ? 'ok' : 'err');
+        }
+      }
+
+      if (found) {
+        detectedUrl = found;
+        document.getElementById('boot-spinner').style.display = 'none';
+        document.getElementById('boot-title').textContent = '✅ تم العثور على السيرفر';
+        document.getElementById('boot-status').textContent = 'الرابط الحي: ' + found;
+        document.getElementById('btn-go-live').style.display = '';
+        if (!isPreview) {
+          setTimeout(() => location.replace(found + '/'), 250);
+        } else {
+          document.getElementById('retry-hint').textContent = 'وضع المعاينة (?preview=1) — اضغط «فتح النظام الآن» للانتقال.';
+        }
+        return;
+      }
+
+      document.getElementById('boot-spinner').style.display = 'none';
+      document.getElementById('boot-title').textContent = 'السيرفر غير متصل حالياً';
+      document.getElementById('boot-status').textContent = 'تأكد من تشغيل جهاز السيرفر أو اتصال الموبايل بشبكة المكتب أو الإنترنت.';
+      document.getElementById('retry-hint').textContent = 'سيتم إعادة المحاولة تلقائياً خلال 5 ثوانٍ...';
+      if (!isPreview) {
+        retryTimer = setTimeout(() => runDiscovery(false), 5000);
+      }
+    }
+
+    runDiscovery(false);
+  </script>
+</body>
+</html>
